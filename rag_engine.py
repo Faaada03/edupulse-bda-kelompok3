@@ -108,14 +108,27 @@ class GuardrailedRAGEngine:
         in_domain, _, _ = self.retrieve(text)
         return "RAG_QA" if in_domain else "GUARDRAIL_BLOCK"
 
-    def _call_gemini(self, api_key: str, model_id: str, system_prompt: str, user_prompt: str) -> str:
+    def _call_gemini(
+        self,
+        api_key: str,
+        model_id: str,
+        system_prompt: str,
+        user_prompt: str,
+        pil_img: Any = None,
+    ) -> str:
         from google import genai
         from google.genai import types
 
         client = genai.Client(api_key=api_key)
+        contents: Any = user_prompt
+        if pil_img is not None:
+            img_copy = pil_img.convert("RGB")
+            img_copy.thumbnail((1024, 1024))
+            contents = [img_copy, user_prompt]
+
         resp = client.models.generate_content(
             model=model_id,
-            contents=user_prompt,
+            contents=contents,
             config=types.GenerateContentConfig(
                 system_instruction=system_prompt,
                 temperature=0.2,
@@ -148,6 +161,7 @@ class GuardrailedRAGEngine:
         provider: str = "offline",
         api_key: str = "",
         model_id: str = "",
+        pil_img: Any = None,
     ) -> Tuple[str, str]:
         """Generate natural Indonesian response strictly grounded in RAG context and model results."""
         if provider == "offline" or not api_key.strip():
@@ -158,19 +172,34 @@ class GuardrailedRAGEngine:
             "ringkas, hangat, dan langsung ke poin praktis. "
             "GAYA JAWABAN: Anggap Anda sedang berbicara langsung dengan dosen wali, admin kampus, atau mahasiswa—JANGAN awali jawaban "
             "dengan perkenalan kaku seperti 'Halo! Saya EduPulse AI dari Kelompok 3'. "
-            "SEMBUNYIKAN ISTILAH TEKNIS: Kecuali pengguna memang bertanya langsung soal model, algoritma, dataset, atau metrik evaluasi "
-            "(misalnya pertanyaan teknis dari dosen penguji), JANGAN pernah menyebut kode slot (A1-A4, B1-B4, C1-C4), nama model/algoritma "
-            "(XGBoost, PCA, K-Means, LDA, DiT, ResNet, TextCNN, CFDTM, Stacked Classifier), nama dataset internal, maupun angka probabilitas "
-            "atau akurasi mentah. Detail teknis sudah tersedia di panel terpisah; fokus Anda adalah menjelaskan arti hasil dan saran konkretnya. "
-            "ATURAN KETAT (GUARDRAIL): Hanya gunakan fakta dari KONTEKS TERVERIFIKASI yang diberikan. Jika pertanyaan di luar topik akademik, "
-            "pembelajaran mahasiswa, dokumen/tulisan tangan, atau riset yang ada di konteks, tolak dengan sopan tanpa mengarang."
+            "SEMBUNYIKAN ISTILAH & LABEL INTERNAL: Kecuali pengguna memang bertanya langsung soal model, algoritma, kode cluster, atau metrik evaluasi "
+            "(misalnya pertanyaan teknis dari dosen penguji), JANGAN pernah menyebut kode slot (A1-A4, B1-B4, C1-C4), "
+            "kode cluster/template internal (seperti 'Cluster 16', 'Template_2', 'Writer_001', 'Topic 12', 'Profile Cluster 2'), "
+            "nama model/algoritma (XGBoost, PCA, K-Means, LDA, DiT, ResNet, TextCNN, CFDTM, Stacked Classifier), "
+            "nama dataset internal, maupun angka probabilitas/jarak/akurasi mentah. Detail teknis sudah ada di panel terpisah. "
+            "ATURAN KHUSUS GAMBAR (JIKA ADA LAMPIRAN FOTO): "
+            "1) Lihat dulu isi gambarnya secara visual: jika gambar JELAS bukan dokumen/faktur/formulir dan bukan tulisan tangan/catatan/rumus akademik "
+            "(misal foto makanan, selfie, hewan, pemandangan, atau objek umum), tolak dengan sopan tanpa memaksakan hasil model dokumen atau tulisan tangan. "
+            "2) Jika gambar adalah dokumen/faktur, nyatakan dengan jelas bahwa ini adalah dokumen/faktur, sebutkan informasi penting yang terlihat di gambar "
+            "(misal nomor/total jika terbaca), lalu jelaskan ciri tata letaknya dengan memadukan pengamatan visual dan `layout_description` serta `similarity_level` di konteks "
+            "tanpa menyebut kata 'Cluster' atau 'Template_...'. "
+            "3) Jika gambar adalah tulisan tangan atau rumus matematika, bacakan dan periksa isi tulisannya secara visual (misal apakah hitungannya benar) "
+            "serta rangkum konsistensi goresannya dengan bahasa manusia biasa. "
+            "ATURAN KETAT (GUARDRAIL): Hanya gunakan fakta dari KONTEKS TERVERIFIKASI atau isi visual gambar yang dilampirkan. "
+            "Jika pertanyaan di luar topik akademik, pembelajaran mahasiswa, dokumen/tulisan tangan, atau riset yang ada di konteks, tolak dengan sopan tanpa mengarang."
         )
         ctx_joined = "\n\n".join(context_blocks)
         user_prompt = f"KONTEKS TERVERIFIKASI:\n{ctx_joined}\n\nPERTANYAAN / KASUS USER:\n{user_query}"
 
         try:
             if provider == "gemini":
-                txt = self._call_gemini(api_key.strip(), model_id or "gemini-3.5-flash-lite", system_prompt, user_prompt)
+                txt = self._call_gemini(
+                    api_key.strip(),
+                    model_id or "gemini-3.5-flash-lite",
+                    system_prompt,
+                    user_prompt,
+                    pil_img=pil_img,
+                )
                 return txt or offline_fallback, f"Gemini ({model_id or 'flash-lite'})"
             if provider == "groq":
                 txt = self._call_groq(api_key.strip(), model_id or "llama-3.3-70b-versatile", system_prompt, user_prompt)

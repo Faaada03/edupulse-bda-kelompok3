@@ -92,6 +92,16 @@ class Group3PipelineEngine:
             self._cache[key] = _load_json(p) if p else {}
         return self._cache[key]
 
+    def _load_template_descriptions(self) -> Dict[str, str]:
+        key = "b4_tpl_desc"
+        if key not in self._cache:
+            p = self._find_file("b4_template_descriptions.json")
+            if p is None:
+                alt = self.models_dir.parent / "b4_template_descriptions.json"
+                p = alt if alt.exists() else None
+            self._cache[key] = _load_json(p) if p else {}
+        return self._cache[key]
+
     # --------------------------------------------------------
     # FITUR 1: PROFIL & RISIKO MAHASISWA (A4 -> A3 -> A1 & A2)
     # --------------------------------------------------------
@@ -212,12 +222,27 @@ class Group3PipelineEngine:
     # FITUR 2: PINDAI GAMBAR & TULISAN (B4 -> B3 -> B1 / B2)
     # --------------------------------------------------------
     def run_image_pipeline(self, pil_img: Image.Image, user_hint: str = "") -> Dict[str, Any]:
-        results: Dict[str, Any] = {"steps": {}}
         hint_l = user_hint.lower()
+        is_hw = any(
+            k in hint_l
+            for k in ["tulisan tangan", "tulisan", "huruf", "angka", "matematika", "rumus", "hitung", "persamaan", "coretan", "penulis", "simbol"]
+        )
+        is_doc = any(
+            k in hint_l
+            for k in ["faktur", "invoice", "dokumen", "tagihan", "nota", "kwitansi", "formulir", "tata letak", "layout", "kelompok"]
+        )
+        if is_hw and not is_doc:
+            image_focus = "handwriting_math"
+        elif is_doc and not is_hw:
+            image_focus = "document_layout"
+        else:
+            image_focus = "auto"
+
+        results: Dict[str, Any] = {"image_focus": image_focus, "steps": {}}
 
         # Step 1: B4 (FATURA DiT Base + K-Means K=50)
         b4_bundle = self._load_joblib("b4", "b4_best_model.joblib", "B4_best_model.joblib")
-        if b4_bundle is not None:
+        if b4_bundle is not None and image_focus != "handwriting_math":
             try:
                 import torch
                 from transformers import AutoImageProcessor, BeitModel
@@ -234,13 +259,33 @@ class Group3PipelineEngine:
                     vec = mdl(**enc).last_hidden_state.float().mean(dim=1).cpu().numpy()
                 dists = np.linalg.norm(b4_bundle["centroids"] - vec, axis=1)
                 best_k = int(np.argmin(dists))
+                cluster_lbl = b4_bundle["cluster_label_map"].get(best_k, f"Cluster {best_k}")
+                tpl_m = re.search(r"Template_\d+", cluster_lbl)
+                tpl_id = tpl_m.group(0) if tpl_m else ""
+                desc_map = self._load_template_descriptions()
+                layout_desc = desc_map.get(tpl_id, "")
+                min_dist = round(float(dists[best_k]), 3)
+                if min_dist < 30:
+                    sim_lvl = "Sangat cocok"
+                elif min_dist <= 45:
+                    sim_lvl = "Cukup mirip"
+                else:
+                    sim_lvl = "Pola agak berbeda dari arsip standar"
+
                 results["steps"]["B4"] = {
-                    "cluster_label": b4_bundle["cluster_label_map"].get(best_k, f"Cluster {best_k}"),
-                    "min_distance": round(float(dists[best_k]), 3),
+                    "cluster_label": cluster_lbl,
+                    "template_id": tpl_id,
+                    "layout_description": layout_desc,
+                    "similarity_level": sim_lvl,
+                    "min_distance": min_dist,
                     "model": b4_bundle.get("best_method", "DiT Base + K-Means"),
                 }
             except Exception as e:
                 results["steps"]["B4"] = {"note": f"DiT belum dapat dimuat: {e}"}
+
+        # Jika user jelas mengirim dokumen/faktur, cukup tampilkan analisis layout dokumen (B4)
+        if image_focus == "document_layout":
+            return results
 
         # Step 2: B3 (EMNIST SqueezeNet1_1_TL)
         b3_p = self._find_file("B3_best_model.pt", "b3_best_model.pt")

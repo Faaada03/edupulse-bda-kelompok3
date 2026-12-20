@@ -67,13 +67,21 @@ def _format_student_offline(res: Dict[str, Any]) -> str:
 
 def _format_image_offline(res: Dict[str, Any], filename: str) -> str:
     steps = res["steps"]
+    focus = res.get("image_focus", "auto")
     parts = [f"Gambar **{filename}** sudah berhasil diperiksa:"]
-    if "B4" in steps and "cluster_label" in steps["B4"]:
-        parts.append(f"- Tata letak dokumen ini cocok dengan kategori arsip **{steps['B4']['cluster_label']}**.")
-    if "B1" in steps and "predicted_writer" in steps["B1"]:
-        parts.append(f"- Jika berupa tulisan tangan, polanya paling mendekati profil penulis **{steps['B1']['predicted_writer']}**.")
-    if "B2" in steps and "predicted_symbol" in steps["B2"]:
-        parts.append(f"- Simbol matematika yang terdeteksi pada gambar: **'{steps['B2']['predicted_symbol']}'**.")
+    b4 = steps.get("B4", {})
+    if b4 and ("layout_description" in b4 or "cluster_label" in b4):
+        sim_lvl = b4.get("similarity_level", "Cocok")
+        desc = b4.get("layout_description", "").strip()
+        if desc:
+            parts.append(f"- **Tata letak dokumen ({sim_lvl.lower()}):** {desc}")
+        else:
+            parts.append(f"- Tata letak dokumen ini cocok dengan salah satu dari 50 pola arsip standar ({sim_lvl.lower()}).")
+    if focus != "document_layout":
+        if "B1" in steps and "predicted_writer" in steps["B1"]:
+            parts.append("- Jika berupa tulisan tangan, goresannya terdeteksi memiliki pola penulisan yang konsisten dengan salah satu profil penulis di arsip.")
+        if "B2" in steps and "predicted_symbol" in steps["B2"]:
+            parts.append(f"- Simbol matematika dominan yang terdeteksi: **'{steps['B2']['predicted_symbol']}'**.")
     return "\n".join(parts)
 
 
@@ -262,7 +270,15 @@ def main():
                     res = pipe.run_image_pipeline(pil_img, user_hint=combined_text)
                     offline_txt = _format_image_offline(res, file_name or "gambar")
                     ctx = [f"HASIL MODEL CITRA TIM (B4 -> B3 -> B1/B2): {json.dumps(res, ensure_ascii=False)}"] + rag_contexts
-                    answer, mode_used = rag.synthesize_answer(display_text, ctx, offline_txt, provider, api_key, model_id)
+                    answer, mode_used = rag.synthesize_answer(
+                        display_text,
+                        ctx,
+                        offline_txt,
+                        provider,
+                        api_key,
+                        model_id,
+                        pil_img=pil_img,
+                    )
                     trace = {"intent": "Fitur 2: Pindai Gambar & Tulisan (B4 -> B3 -> B1 & B2)", "llm_mode": mode_used, **res}
                 elif intent == "PIPELINE_DOKUMEN":
                     res = pipe.run_document_pipeline(combined_text)
