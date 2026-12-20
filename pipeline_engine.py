@@ -324,15 +324,70 @@ class Group3PipelineEngine:
             except Exception as e:
                 results["steps"]["B3"] = {"note": f"B3 skipped: {e}"}
 
-        # Step 3A: B1 (FragNet TorchScript Writer ID)
+        # Step 3A: B1 (FragNet64 Writer ID - Pure PyTorch state_dict)
         b1_p = self._find_file("B1_best_model.pt", "b1_best_model.pt")
         b1_cfg = self._load_cfg("B1")
         if b1_p is not None and b1_cfg:
             try:
                 import torch
+                import torch.nn as nn
+                import torch.nn.functional as F
 
                 if "b1_mdl" not in self._cache:
-                    self._cache["b1_mdl"] = torch.jit.load(b1_p, map_location="cpu").eval()
+                    def _cbr(in_ch, out_ch):
+                        return nn.Sequential(
+                            nn.Conv2d(in_ch, out_ch, kernel_size=3, padding=1, bias=False),
+                            nn.BatchNorm2d(out_ch),
+                            nn.ReLU(inplace=True),
+                            nn.Conv2d(out_ch, out_ch, kernel_size=3, padding=1, bias=False),
+                            nn.BatchNorm2d(out_ch),
+                            nn.ReLU(inplace=True),
+                        )
+
+                    class _FragNet64(nn.Module):
+                        def __init__(self, num_classes: int):
+                            super().__init__()
+                            self.pyr1 = _cbr(1, 64)
+                            self.pyr2 = nn.Sequential(nn.MaxPool2d(2, 2), _cbr(64, 128))
+                            self.pyr3 = nn.Sequential(nn.MaxPool2d(2, 2), _cbr(128, 256))
+                            self.pyr4 = nn.Sequential(nn.MaxPool2d(2, 2), _cbr(256, 512))
+                            self.frag1 = _cbr(1, 64)
+                            self.frag2 = nn.Sequential(_cbr(128, 128), nn.MaxPool2d(2, 2))
+                            self.frag3 = nn.Sequential(_cbr(256, 256), nn.MaxPool2d(2, 2))
+                            self.frag4 = nn.Sequential(_cbr(512, 512), nn.MaxPool2d(2, 2))
+                            self.frag_tail = nn.Sequential(_cbr(1024, 512), nn.MaxPool2d(2, 2))
+                            self.classifier = nn.Linear(512, num_classes)
+                            self.x_positions = [0, 16, 32, 48, 64]
+
+                        def forward(self, x):
+                            bsz = x.size(0)
+                            g1 = self.pyr1(x)
+                            g2 = self.pyr2(g1)
+                            g3 = self.pyr3(g2)
+                            g4 = self.pyr4(g3)
+                            a0 = torch.cat([x[:, :, :, px : px + 64] for px in self.x_positions], dim=0)
+                            a1 = torch.cat([g1[:, :, :, px : px + 64] for px in self.x_positions], dim=0)
+                            a2 = torch.cat([g2[:, :, :, px // 2 : px // 2 + 32] for px in self.x_positions], dim=0)
+                            a3 = torch.cat([g3[:, :, :, px // 4 : px // 4 + 16] for px in self.x_positions], dim=0)
+                            a4 = torch.cat([g4[:, :, :, px // 8 : px // 8 + 8] for px in self.x_positions], dim=0)
+                            f1 = torch.cat([self.frag1(a0), a1], dim=1)
+                            f2 = torch.cat([self.frag2(f1), a2], dim=1)
+                            f3 = torch.cat([self.frag3(f2), a3], dim=1)
+                            f4 = torch.cat([self.frag4(f3), a4], dim=1)
+                            feat = F.adaptive_avg_pool2d(self.frag_tail(f4), 1).flatten(1)
+                            logits = self.classifier(feat).view(len(self.x_positions), bsz, -1).permute(1, 0, 2)
+                            return F.softmax(logits, dim=-1).mean(dim=1)
+
+                    ckpt = torch.load(b1_p, map_location="cpu", weights_only=False)
+                    if isinstance(ckpt, dict) and "state_dict" in ckpt:
+                        mdl_b1 = _FragNet64(num_classes=int(ckpt.get("num_classes", len(b1_cfg.get("idx_to_writer", {})))))
+                        mdl_b1.load_state_dict(ckpt["state_dict"])
+                        mdl_b1.eval()
+                    elif hasattr(ckpt, "eval"):
+                        mdl_b1 = ckpt.eval()
+                    else:
+                        mdl_b1 = torch.jit.load(b1_p, map_location="cpu").eval()
+                    self._cache["b1_mdl"] = mdl_b1
                 mdl_b1 = self._cache["b1_mdl"]
                 prep = b1_cfg["preprocessing"]
                 im_l = pil_img.convert(prep.get("color_mode", "L"))
@@ -453,7 +508,11 @@ class Group3PipelineEngine:
                 sims = c4_bundle["topic_centroids"] @ vec
                 top_t = int(np.argmax(sims))
                 kw_map = c4_bundle.get("topic_keywords_map", {})
-                kw = (kw_map.get(top_t) or kw_map.get(str(top_t)) or [])[:8]
+                raw_kw = kw_map.get(top_t) or kw_map.get(str(top_t)) or []
+                if isinstance(raw_kw, str):
+                    kw = [w.strip() for w in re.split(r"[,;|]+|\s+", raw_kw) if w.strip()][:8]
+                else:
+                    kw = list(raw_kw)[:8]
                 results["steps"]["C4"] = {
                     "topic_id": top_t,
                     "keywords": kw,
@@ -536,16 +595,44 @@ class Group3PipelineEngine:
             except Exception as e:
                 results["steps"]["C2"] = {"note": f"C2 skipped: {e}"}
 
-        # Step 3: C1 (ICLR Politeness & Review Acceptance Signal)
+        # Step 3: C1 (ICLR Politeness & Review Acceptance Signal - Pure PyTorch state_dict)
         c1_p = self._find_file("C1_best_model.pt", "c1_best_model.pt")
         c1_cfg = self._load_cfg("C1")
         if c1_p is not None and c1_cfg.get("word2idx"):
             try:
                 import torch
+                import torch.nn as nn
                 import torch.nn.functional as F
 
                 if "c1_mdl" not in self._cache:
-                    self._cache["c1_mdl"] = torch.jit.load(c1_p, map_location="cpu").eval()
+                    class _TextCNN(nn.Module):
+                        def __init__(self, vocab_size: int, embed_dim: int = 300, num_filters: int = 50, kernel_sizes=(3, 4, 5)):
+                            super().__init__()
+                            self.embedding = nn.Embedding(vocab_size, embed_dim, padding_idx=0)
+                            self.convs = nn.ModuleList([nn.Conv1d(embed_dim, num_filters, kernel_size=k) for k in kernel_sizes])
+                            self.dropout = nn.Dropout(0.3)
+                            self.fc = nn.Linear(num_filters * len(kernel_sizes), 2)
+
+                        def forward(self, x):
+                            emb = self.embedding(x).permute(0, 2, 1)
+                            pooled = [F.relu(conv(emb)).max(dim=2).values for conv in self.convs]
+                            return self.fc(self.dropout(torch.cat(pooled, dim=1)))
+
+                    ckpt = torch.load(c1_p, map_location="cpu", weights_only=False)
+                    if isinstance(ckpt, dict) and "state_dict" in ckpt:
+                        mdl_c1 = _TextCNN(
+                            vocab_size=int(ckpt.get("vocab_size", 20000)),
+                            embed_dim=int(ckpt.get("embed_dim", 300)),
+                            num_filters=int(ckpt.get("num_filters", 50)),
+                            kernel_sizes=tuple(ckpt.get("kernel_sizes", [3, 4, 5])),
+                        )
+                        mdl_c1.load_state_dict(ckpt["state_dict"])
+                        mdl_c1.eval()
+                    elif hasattr(ckpt, "eval"):
+                        mdl_c1 = ckpt.eval()
+                    else:
+                        mdl_c1 = torch.jit.load(c1_p, map_location="cpu").eval()
+                    self._cache["c1_mdl"] = mdl_c1
                 mdl_c1 = self._cache["c1_mdl"]
                 vocab = c1_cfg["word2idx"]
                 max_len = int(c1_cfg.get("max_len", 256))
