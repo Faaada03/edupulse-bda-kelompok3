@@ -1,0 +1,4 @@
+Stage,Model,Accuracy,Precision,Recall,F1_Score,ROC_AUC,Mean_All_Metrics
+Journal Reference,Kang et al. (2018) Table 6 - arXiv Best Model,0.791,,,,,0.791
+Repeated (Sec 1),LogisticRegression (L1/L2 + Coarse + TF-IDF),0.8166,0.6762,0.4671,0.5525,0.8588,0.6742
+Modified (Sec 2),RandomForest Balanced (Coarse + TF-IDF SVD),0.8198,0.6789,0.4868,0.567,0.8539,0.6813

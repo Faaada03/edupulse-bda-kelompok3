@@ -1,0 +1,4 @@
+Model,Top1_Acc_Pct,Top5_Acc_Pct,Macro_Precision_Pct,Macro_Recall_Pct,Macro_F1_Pct,Params_M,Inf_ms_per_Img,Train_Sec
+Journal_Baseline_FragNet64 (IAM),85.1,95.0,,,,,,
+"Repeated_FragNet64 (He & Schomaker, 2020)",51.45,86.22,51.73,50.53,50.32,18.31,2.067,3238.67
+"Modified_GRRNN (He & Schomaker, 2021)",44.2,80.81,44.31,43.01,42.48,6.5,0.332,500.16

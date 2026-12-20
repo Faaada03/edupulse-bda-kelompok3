@@ -1,0 +1,287 @@
+{
+  "A1": {
+    "slot_id": "A1",
+    "member": "Anggota 1",
+    "nim": "09020624052",
+    "modality": "Numeric",
+    "dataset_name": "OULAD",
+    "best_method": "Modified_XGBoost (Irawan & Sudarmaji, 2026)",
+    "curated_rows": 32593,
+    "model_files": [
+      {
+        "name": "A1_best_model.joblib",
+        "size_mb": 0.67
+      }
+    ],
+    "config_file": "best_model_config_A1.json",
+    "metrics_summary": {
+      "roc_auc_val": 0.9246,
+      "roc_auc_cv10": 0.9205,
+      "roc_auc_train": 0.9626,
+      "accuracy": 0.8518,
+      "precision": 0.7816,
+      "recall": 0.7275,
+      "f1_score": 0.7536,
+      "repeated_val_auc": 0.9227,
+      "modified_val_auc": 0.9246,
+      "journal_ref_val_auc": 0.912
+    }
+  },
+  "B1": {
+    "slot_id": "B1",
+    "member": "Anggota 1",
+    "nim": "09020624052",
+    "modality": "Image",
+    "dataset_name": "IAM",
+    "best_method": "Repeated_FragNet64 (He & Schomaker, 2020)",
+    "curated_rows": 11492,
+    "model_files": [
+      {
+        "name": "B1_best_model.pt",
+        "size_mb": 70.07
+      }
+    ],
+    "config_file": "best_model_config_B1.json",
+    "metrics_summary": {
+      "top1_acc_pct": 51.45,
+      "top5_acc_pct": 86.22,
+      "macro_precision_pct": 51.73,
+      "macro_recall_pct": 50.53,
+      "macro_f1_pct": 50.32,
+      "params_millions": 18.31,
+      "inf_ms_per_img": 2.067,
+      "journal_ref_top1_pct": 85.1,
+      "journal_ref_top5_pct": 95.0
+    }
+  },
+  "C1": {
+    "slot_id": "C1",
+    "member": "Anggota 1",
+    "nim": "09020624052",
+    "modality": "Document",
+    "dataset_name": "ICLR_PeerReview_2021_2025",
+    "best_method": "Repeated_TextCNN (Wen, 2026)",
+    "curated_rows": 11444,
+    "model_files": [
+      {
+        "name": "C1_best_model.pt",
+        "size_mb": 23.59
+      }
+    ],
+    "config_file": "best_model_config_C1.json",
+    "metrics_summary": {
+      "accuracy_pct": 77.45,
+      "roc_auc": 0.8419,
+      "precision_pct": 64.26,
+      "recall_pct": 67.04,
+      "f1_score_pct": 65.62,
+      "journal_ref_textcnn_acc_pct": 71.28
+    }
+  },
+  "A2": {
+    "slot_id": "A2",
+    "member": "Anggota 2",
+    "nim": "-",
+    "modality": "Numeric",
+    "dataset_name": "Predict Students Dropout and Academic Success (UCI #697)",
+    "best_method": "Stacked Classifier (LightGBM + RF -> Logistic Regression)",
+    "curated_rows": 4424,
+    "model_files": [
+      {
+        "name": "A2_best_model.joblib",
+        "size_mb": 37.5
+      }
+    ],
+    "config_file": "best_model_config_A2.json",
+    "metrics_summary": {
+      "Accuracy": 0.765,
+      "Precision_Weighted": 0.7579,
+      "Recall_Weighted": 0.765,
+      "F1_Weighted": 0.7597,
+      "F1_Macro": 0.7019,
+      "ROC_AUC_OvR": 0.8902
+    }
+  },
+  "B2": {
+    "slot_id": "B2",
+    "member": "Anggota 2",
+    "nim": "-",
+    "modality": "Image",
+    "dataset_name": "Handwritten_Math_Symbols_22",
+    "best_method": "Modified_ResNet18 (He et al., 2016)",
+    "curated_rows": 9323,
+    "model_files": [
+      {
+        "name": "B2_best_model.pt",
+        "size_mb": 10.72
+      }
+    ],
+    "config_file": "best_model_config_B2.json",
+    "metrics_summary": {
+      "accuracy": 99.9571,
+      "precision_macro": 99.9443,
+      "recall_macro": 99.9395,
+      "f1_macro": 99.9419
+    }
+  },
+  "C2": {
+    "slot_id": "C2",
+    "member": "Anggota 2",
+    "nim": "-",
+    "modality": "Document",
+    "dataset_name": "PeerRead_Acceptance_Prediction",
+    "best_method": "Modified_RandomForest_TFIDF_SVD (Skorikov & Momen, 2020)",
+    "curated_rows": 627,
+    "model_files": [
+      {
+        "name": "C2_best_model.joblib",
+        "size_mb": 10.58
+      }
+    ],
+    "config_file": "best_model_config_C2.json",
+    "metrics_summary": {
+      "Accuracy": 0.8227,
+      "Precision": 0.6786,
+      "Recall": 0.5033,
+      "F1_Score": 0.5779,
+      "ROC_AUC": 0.8543
+    }
+  },
+  "A3": {
+    "slot_id": "A3",
+    "member": "Anggota 3",
+    "nim": "09040624087",
+    "modality": "Numeric",
+    "dataset_name": "EdNet-KT1",
+    "best_method": "Repeated_LDA_KMeans",
+    "curated_rows": 1000,
+    "model_files": [
+      {
+        "name": "A3_best_model.joblib",
+        "size_mb": 0.08
+      }
+    ],
+    "config_file": "best_model_config_A3.json",
+    "metrics_summary": {
+      "Coherence_cv": 0.6549,
+      "Pct_Gt5_Topics": 66.0,
+      "Silhouette_K4": 0.198,
+      "DBI_K4": 2.8032,
+      "CHI_K4": 167.88
+    }
+  },
+  "B3": {
+    "slot_id": "B3",
+    "member": "Anggota 3",
+    "nim": "09040624087",
+    "modality": "Image",
+    "dataset_name": "EMNIST-ByClass",
+    "best_method": "SqueezeNet1_1_TL",
+    "curated_rows": 116323,
+    "model_files": [
+      {
+        "name": "B3_best_model.pt",
+        "size_mb": 2.9
+      }
+    ],
+    "config_file": "best_model_config_B3.json",
+    "metrics_summary": {
+      "Accuracy": 0.8737,
+      "Macro_F1": 0.749,
+      "Precision": 0.8018,
+      "Recall": 0.7508,
+      "Loss": 0.336
+    }
+  },
+  "C3": {
+    "slot_id": "C3",
+    "member": "Anggota 3",
+    "nim": "09040624087",
+    "modality": "Document",
+    "dataset_name": "NIPS-Papers",
+    "best_method": "Modified_ETM",
+    "curated_rows": 1448,
+    "model_files": [
+      {
+        "name": "C3_best_model.joblib",
+        "size_mb": 29.83
+      }
+    ],
+    "config_file": "best_model_config_C3.json",
+    "metrics_summary": {
+      "Cv_Coherence": 0.5951,
+      "Entropy_Mean": 1.2007,
+      "Entropy_Var": 0.1411
+    }
+  },
+  "A4": {
+    "slot_id": "A4",
+    "member": "Anggota 4",
+    "nim": "09010624002",
+    "modality": "Numeric",
+    "dataset_name": "KDD Cup 2014 MOOC",
+    "best_method": "Repeated (PCA + K-Means K=4)",
+    "curated_rows": 2431,
+    "model_files": [
+      {
+        "name": "a4_best_model.joblib",
+        "size_mb": 0.01
+      }
+    ],
+    "config_file": "best_model_config_A4.json",
+    "metrics_summary": {
+      "Silhouette_Score": 0.3753220224645423,
+      "Davies_Bouldin": 1.1354038686724484,
+      "Calinski_Harabasz": 1422.9112716339523
+    }
+  },
+  "B4": {
+    "slot_id": "B4",
+    "member": "Anggota 4",
+    "nim": "09010624002",
+    "modality": "Image",
+    "dataset_name": "FATURA Multi-Layout Invoices (10k)",
+    "best_method": "Repeated (DiT Base + K-Means K=50)",
+    "curated_rows": 10000,
+    "model_files": [
+      {
+        "name": "b4_best_model.joblib",
+        "size_mb": 0.15
+      }
+    ],
+    "config_file": "best_model_config_B4.json",
+    "metrics_summary": {
+      "ARI": 0.9748,
+      "NMI": 0.9947,
+      "HS": 0.9929,
+      "CS": 0.9965,
+      "Silhouette_Score": 0.6497,
+      "Davies_Bouldin": 1.0894,
+      "Calinski_Harabasz": 724.05
+    }
+  },
+  "C4": {
+    "slot_id": "C4",
+    "member": "Anggota 4",
+    "nim": "09010624002",
+    "modality": "Document",
+    "dataset_name": "ACL Anthology Publication Info (1973-2006)",
+    "best_method": "Repeated (CFDTM Resmi, K=50)",
+    "curated_rows": 15149,
+    "model_files": [
+      {
+        "name": "c4_best_model.joblib",
+        "size_mb": 2.27
+      }
+    ],
+    "config_file": "best_model_config_C4.json",
+    "metrics_summary": {
+      "TC_CV": 0.5001,
+      "TD": 0.8659,
+      "Silhouette_Score": 0.3881,
+      "Davies_Bouldin": 0.9432,
+      "Calinski_Harabasz": 986.55,
+      "Active_Topics": 12
+    }
+  }
+}

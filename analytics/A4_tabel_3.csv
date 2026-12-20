@@ -1,0 +1,4 @@
+Sumber,Model,Silhouette_Score,Davies_Bouldin,Calinski_Harabasz
+"Jurnal A4 (Hanif et al., 2025)",PCA + K-Means (K=4),0.365,,
+Section 1 — Repeated,PCA + K-Means (K=4),0.3753220224645423,1.1354038686724484,1422.9112716339523
+Section 2 — Usulan (Alshabandar 2018),PCA + GMM (K=4),0.22230555353204595,1.3854923887337582,623.0663048709617

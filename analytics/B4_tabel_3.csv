@@ -1,0 +1,4 @@
+Sumber,Model,ARI,NMI,HS,CS,Silhouette_Score,Davies_Bouldin,Calinski_Harabasz
+"Jurnal B4 (arXiv:2506.12116v3, Table 3)",DiT Base + K-Means (K=50),0.9644,0.9882,0.9872,0.9893,0.6503,,
+Section 1 — Repeated,DiT Base + K-Means (K=50),0.9748,0.9947,0.9929,0.9965,0.6497,1.0894,724.05
+Section 2 — Usulan (TMLR 2024),DINOv2 Base + BIRCH (K=50),0.8817,0.9718,0.9624,0.9813,0.6679,0.9874,1365.84

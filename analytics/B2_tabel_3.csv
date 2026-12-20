@@ -1,0 +1,4 @@
+Model,Source,Accuracy_Pct,Precision_Macro_Pct,Recall_Macro_Pct,F1_Macro_Pct,Equal_Weight_Avg_Pct
+"Journal_CNN (Galic & Hrkac, 2019)",DOI: 10.20532/ccvw.2019.0008,99.78,,,,99.78
+"Repeated_CNN (Galic & Hrkac, 2019)",Replikasi Internal Slot B2,99.9571,99.9443,99.9395,99.9419,99.9457
+"Modified_ResNet18 (He et al., 2016)",DOI: 10.1109/CVPR.2016.90,99.9571,99.9443,99.9395,99.9419,99.9457

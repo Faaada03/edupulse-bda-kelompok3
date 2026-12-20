@@ -1,0 +1,36 @@
+{
+  "slot_id": "B2",
+  "member_name": "Ridho Ahmad Satrio B",
+  "nim": "-",
+  "scope_code": "2.2_image",
+  "dataset_name": "Handwritten_Math_Symbols_22",
+  "best_method": "Modified_ResNet18 (He et al., 2016)",
+  "arch_name": "AdaptedResNet18",
+  "classes": [
+    "0",
+    "+",
+    "-",
+    "(",
+    ")"
+  ],
+  "preprocessing": {
+    "grayscale": true,
+    "invert_if_light_bg": true,
+    "otsu_binary": true,
+    "inner_size": 45,
+    "img_size": 48
+  },
+  "hyperparameters": {
+    "epochs": 20,
+    "batch_size": 100,
+    "seed": 42,
+    "split": "72/18/10"
+  },
+  "metrics": {
+    "accuracy": 99.9571,
+    "precision_macro": 99.9443,
+    "recall_macro": 99.9395,
+    "f1_macro": 99.9419
+  },
+  "model_file": "B2_best_model.pt"
+}

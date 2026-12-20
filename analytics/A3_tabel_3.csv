@@ -1,0 +1,6 @@
+Metric,Journal_LDA,Repeated_LDA,Modified_NMF
+Coherence_cv,0.6688,0.6549,0.4665
+Pct_Gt5_Topics,66.0,66.0,65.5
+Silhouette_K4,0.198,0.198,0.1362
+DBI_K4,2.78,2.8032,2.733
+CHI_K4,168.1,167.88,147.7538

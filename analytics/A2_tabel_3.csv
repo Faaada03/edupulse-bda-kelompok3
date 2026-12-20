@@ -1,0 +1,7 @@
+Model,Stage,Reference,Accuracy,Precision_Weighted,Recall_Weighted,F1_Weighted,F1_Macro,ROC_AUC_OvR,Is_Best_Model
+Random Forest (Jurnal Baseline),Journal Reference,Almeida et al. (2025),0.7616,0.7415,0.7616,0.7388,0.66,,False
+XGBoost (Jurnal Baseline),Journal Reference,Almeida et al. (2025),0.7605,0.7495,0.7605,0.753,0.69,,False
+TabNet (Jurnal Baseline),Journal Reference,Almeida et al. (2025),0.7311,0.6697,0.6328,0.6401,0.64,,False
+GraphSAGE UMAP(10)+HDBSCAN (Jurnal Best),Journal Reference,Almeida et al. (2025),0.7756,0.7747,0.7756,0.7658,,,False
+GraphSAGE UMAP(10)+HDBSCAN (Repeated),Repeated (Section 1),Replikasi Almeida et al. (2025),0.7175,0.7033,0.7175,0.7045,0.6304,0.8408,False
+Stacked Classifier LGBM+RF->LR (Usulan),Modified (Section 2),Noviandy et al. (2024),0.765,0.7579,0.765,0.7597,0.7019,0.8902,True

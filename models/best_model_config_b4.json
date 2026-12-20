@@ -1,0 +1,18 @@
+{
+  "slot_id": "B4",
+  "nim": "09010624002",
+  "dataset": "FATURA Multi-Layout Invoices (10k)",
+  "best_method": "Repeated (DiT Base + K-Means K=50)",
+  "backbone_id": "microsoft/dit-base",
+  "num_images": 10000,
+  "num_templates": 50,
+  "metrics": {
+    "ARI": 0.9748,
+    "NMI": 0.9947,
+    "HS": 0.9929,
+    "CS": 0.9965,
+    "Silhouette_Score": 0.6497,
+    "Davies_Bouldin": 1.0894,
+    "Calinski_Harabasz": 724.05
+  }
+}

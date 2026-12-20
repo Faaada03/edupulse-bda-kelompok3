@@ -1,0 +1,4 @@
+Model,ROC_AUC_Val,ROC_AUC_CV10,ROC_AUC_Train,Accuracy,Precision,Recall,F1_Score,Train_Time_Sec
+"Journal_Baseline_GBM (Jha et al., 2019)",0.912,0.916,0.931,,,,,
+Repeated_GBM (Sklearn Replication),0.9227,0.9176,0.9437,0.8471,0.7759,0.716,0.7448,19.72
+"Modified_XGBoost (Irawan & Sudarmaji, 2026)",0.9246,0.9205,0.9626,0.8518,0.7816,0.7275,0.7536,4.44

@@ -1,0 +1,41 @@
+{
+  "slot_id": "A4",
+  "nim": "09010624002",
+  "dataset": "KDD Cup 2014 MOOC",
+  "best_method": "Repeated (PCA + K-Means K=4)",
+  "metrics": {
+    "Silhouette_Score": 0.3753220224645423,
+    "Davies_Bouldin": 1.1354038686724484,
+    "Calinski_Harabasz": 1422.9112716339523
+  },
+  "cluster_profiles": [
+    {
+      "Cluster": 2,
+      "seq_avg": 75.32620502376103,
+      "glob_avg": 16.572810590631363,
+      "diff": 58.75339443312967,
+      "Degree_Label": "Very Global"
+    },
+    {
+      "Cluster": 1,
+      "seq_avg": 85.09667541557305,
+      "glob_avg": 8.828740157480315,
+      "diff": 76.26793525809273,
+      "Degree_Label": "Global"
+    },
+    {
+      "Cluster": 3,
+      "seq_avg": 251.46251129177958,
+      "glob_avg": 19.152664859981932,
+      "diff": 232.30984643179764,
+      "Degree_Label": "Sequential"
+    },
+    {
+      "Cluster": 0,
+      "seq_avg": 542.8626834381552,
+      "glob_avg": 116.82442348008385,
+      "diff": 426.0382599580713,
+      "Degree_Label": "Very Sequential"
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+Sumber,Model,TC_CV,TD,Silhouette_Score,Davies_Bouldin,Calinski_Harabasz
+"Jurnal C4 (CFDTM, ACL 2024)",CFDTM (K=50),0.571,0.879,,,
+Section 1 — Repeated (Resmi),CFDTM (K=50),0.5001,0.8659,0.3881,0.9432,986.55
+Section 2 — Usulan (NeurIPS 2024),FASTopic (K=50),0.5642,0.7191,0.0359,2.3044,204.71

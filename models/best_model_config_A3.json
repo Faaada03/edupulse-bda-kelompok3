@@ -1,0 +1,13 @@
+{
+  "slot_id": "A3",
+  "nim": "09040624087",
+  "dataset": "EdNet-KT1",
+  "best_method": "Repeated_LDA_KMeans",
+  "metrics": {
+    "Coherence_cv": 0.6549,
+    "Pct_Gt5_Topics": 66.0,
+    "Silhouette_K4": 0.198,
+    "DBI_K4": 2.8032,
+    "CHI_K4": 167.88
+  }
+}

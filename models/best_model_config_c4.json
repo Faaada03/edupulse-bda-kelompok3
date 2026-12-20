@@ -1,0 +1,16 @@
+{
+  "slot_id": "C4",
+  "nim": "09010624002",
+  "dataset": "ACL Anthology Publication Info (1973-2006)",
+  "best_method": "Repeated (CFDTM Resmi, K=50)",
+  "num_docs": 15149,
+  "num_slices": 34,
+  "metrics": {
+    "TC_CV": 0.5001,
+    "TD": 0.8659,
+    "Silhouette_Score": 0.3881,
+    "Davies_Bouldin": 0.9432,
+    "Calinski_Harabasz": 986.55,
+    "Active_Topics": 12
+  }
+}

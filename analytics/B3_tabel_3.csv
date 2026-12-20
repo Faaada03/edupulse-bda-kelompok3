@@ -1,0 +1,6 @@
+Metric,Journal_Ref,LeNet7,Modified_LeNet10,SqueezeNet_TL,Modified_ResNet18
+Accuracy,0.9,0.8003,0.8168,0.8737,0.8535
+Macro_F1,,0.6308,0.652,0.749,0.7133
+Precision,,0.6756,0.6983,0.8018,0.7687
+Recall,,0.6284,0.6486,0.7508,0.7112
+Loss,,0.6247,0.5592,0.336,0.4105

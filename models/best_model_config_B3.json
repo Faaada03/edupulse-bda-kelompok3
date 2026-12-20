@@ -1,0 +1,13 @@
+{
+  "slot_id": "B3",
+  "nim": "09040624087",
+  "dataset": "EMNIST-ByClass",
+  "best_method": "SqueezeNet1_1_TL",
+  "metrics": {
+    "Accuracy": 0.8737,
+    "Macro_F1": 0.749,
+    "Precision": 0.8018,
+    "Recall": 0.7508,
+    "Loss": 0.336
+  }
+}

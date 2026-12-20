@@ -1,0 +1,11 @@
+{
+  "slot_id": "C3",
+  "nim": "09040624087",
+  "dataset": "NIPS-Papers",
+  "best_method": "Modified_ETM",
+  "metrics": {
+    "Cv_Coherence": 0.5951,
+    "Entropy_Mean": 1.2007,
+    "Entropy_Var": 0.1411
+  }
+}

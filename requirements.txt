@@ -1,0 +1,17 @@
+streamlit>=1.40,<2
+numpy>=2.0,<2.3
+pandas
+scipy
+scikit-learn==1.6.1
+Pillow
+joblib
+pyarrow
+xgboost
+lightgbm
+gensim
+torch
+torchvision
+transformers
+google-genai
+requests
+pypdf

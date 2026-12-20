@@ -1,0 +1,4 @@
+Metric,Journal_CDTM,Repeated_CDTM,Modified_ETM
+Cv_Coherence,0.52,0.5945,0.5951
+Entropy_Mean,1.08,0.9931,1.2007
+Entropy_Var,0.13,0.1326,0.1411
