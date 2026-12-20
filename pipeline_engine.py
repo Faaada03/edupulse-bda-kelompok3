@@ -101,98 +101,110 @@ class Group3PipelineEngine:
         # Step 1: A4 (KDD MOOC - PCA + K-Means K=4)
         a4_bundle = self._load_joblib("a4", "a4_best_model.joblib", "A4_best_model.joblib")
         if a4_bundle is not None:
-            feat_map = {
-                "sequential_category_count": params["modul"],
-                "vertical_category_count": round(params["modul"] * 0.85, 2),
-                "problem_event_count": params["latihan"],
-                "discussion_category_count": params["diskusi"],
-                "html_category_count": params["baca"],
-                "video_event_count": params["video"],
-                "course_info_category_count": max(1.0, round(params["baca"] * 0.4, 2)),
-                "static_tab_category_count": max(1.0, round(params["baca"] * 0.3, 2)),
-                "chapter_category_count": max(1.0, round((params["video"] + params["baca"]) * 0.4, 2)),
-            }
-            feats = a4_bundle["features"]
-            arr = np.array([[feat_map.get(c, 0.0) for c in feats]], dtype=np.float64)
-            for idx, col in enumerate(feats):
-                lo, hi = a4_bundle["win_bounds"][col]
-                arr[0, idx] = np.clip(arr[0, idx], lo, hi)
-            arr_log = np.log1p(np.maximum(0.0, arr))
-            arr_sc = a4_bundle["scaler"].transform(arr_log)
-            arr_pca = a4_bundle["pca"].transform(arr_sc)
-            cl_id = int(a4_bundle["model"].predict(arr_pca)[0])
-            style_lbl = a4_bundle["cluster_label_map"].get(cl_id, f"Cluster {cl_id}")
-            results["steps"]["A4"] = {"cluster": cl_id, "learning_style": style_lbl, "model": a4_bundle.get("best_method", "PCA + K-Means")}
+            try:
+                feat_map = {
+                    "sequential_category_count": params["modul"],
+                    "vertical_category_count": round(params["modul"] * 0.85, 2),
+                    "problem_event_count": params["latihan"],
+                    "discussion_category_count": params["diskusi"],
+                    "html_category_count": params["baca"],
+                    "video_event_count": params["video"],
+                    "course_info_category_count": max(1.0, round(params["baca"] * 0.4, 2)),
+                    "static_tab_category_count": max(1.0, round(params["baca"] * 0.3, 2)),
+                    "chapter_category_count": max(1.0, round((params["video"] + params["baca"]) * 0.4, 2)),
+                }
+                feats = a4_bundle["features"]
+                arr = np.array([[feat_map.get(c, 0.0) for c in feats]], dtype=np.float64)
+                for idx, col in enumerate(feats):
+                    lo, hi = a4_bundle["win_bounds"][col]
+                    arr[0, idx] = np.clip(arr[0, idx], lo, hi)
+                arr_log = np.log1p(np.maximum(0.0, arr))
+                arr_sc = a4_bundle["scaler"].transform(arr_log)
+                arr_pca = np.asarray(a4_bundle["pca"].transform(arr_sc), dtype=np.float64)
+                cl_id = int(a4_bundle["model"].predict(arr_pca)[0])
+                style_lbl = a4_bundle["cluster_label_map"].get(cl_id, f"Cluster {cl_id}")
+                results["steps"]["A4"] = {"cluster": cl_id, "learning_style": style_lbl, "model": a4_bundle.get("best_method", "PCA + K-Means")}
+            except Exception as e:
+                results["steps"]["A4"] = {"note": f"A4 skipped: {e}"}
         else:
             results["steps"]["A4"] = {"learning_style": "Global (Simulasi)", "model": "a4_best_model.joblib belum dimuat"}
 
         # Step 2: A3 (EdNet-KT1 - Topic Profile)
         a3_bundle = self._load_joblib("a3", "A3_best_model.joblib", "a3_best_model.joblib")
         if a3_bundle is not None:
-            topic_cols = a3_bundle.get("topic_cols", [])
-            n_t = max(1, len(topic_cols))
-            base_acc = params["nilai"] / 100.0
-            vec = np.full((1, n_t), base_acc, dtype=np.float32)
-            # Beri sedikit variasi sesuai keseimbangan latihan vs video
-            if n_t >= 2:
-                vec[0, 0] = min(1.0, base_acc + (0.05 if params["latihan"] >= 20 else -0.08))
-            sc_vec = a3_bundle["scaler"].transform(vec)
-            cl3 = int(a3_bundle["kmeans"].predict(sc_vec)[0])
-            results["steps"]["A3"] = {
-                "profile_cluster": cl3,
-                "focus_note": "Siap pendalaman soal lanjutan" if params["nilai"] >= 75 else "Perlu penguatan konsep dasar & latihan soal",
-                "model": a3_bundle.get("best_method", "Repeated_LDA_KMeans"),
-            }
+            try:
+                topic_cols = a3_bundle.get("topic_cols", [])
+                n_t = max(1, len(topic_cols))
+                base_acc = params["nilai"] / 100.0
+                vec = np.full((1, n_t), base_acc, dtype=np.float64)
+                # Beri sedikit variasi sesuai keseimbangan latihan vs video
+                if n_t >= 2:
+                    vec[0, 0] = min(1.0, base_acc + (0.05 if params["latihan"] >= 20 else -0.08))
+                sc_vec = np.asarray(a3_bundle["scaler"].transform(vec), dtype=np.float64)
+                cl3 = int(a3_bundle["kmeans"].predict(sc_vec)[0])
+                results["steps"]["A3"] = {
+                    "profile_cluster": cl3,
+                    "focus_note": "Siap pendalaman soal lanjutan" if params["nilai"] >= 75 else "Perlu penguatan konsep dasar & latihan soal",
+                    "model": a3_bundle.get("best_method", "Repeated_LDA_KMeans"),
+                }
+            except Exception as e:
+                results["steps"]["A3"] = {"note": f"A3 skipped: {e}"}
 
         # Step 3A: A1 (OULAD - Dropout & Pass/Fail)
         a1_model = self._load_joblib("a1", "A1_best_model.joblib", "a1_best_model.joblib")
         a1_cfg = self._load_cfg("A1")
         if a1_model is not None and a1_cfg.get("sample_input"):
-            row_a1 = dict(a1_cfg["sample_input"])
-            total_clicks = params["video"] * 8 + params["latihan"] * 6 + params["modul"] * 5 + params["diskusi"] * 4 + params["baca"] * 4
-            for k in row_a1:
-                kl = k.lower()
-                if "click" in kl or "sum_click" in kl:
-                    row_a1[k] = float(total_clicks)
-                elif "score" in kl or "tma" in kl or "mean_score" in kl or "assess" in kl:
-                    row_a1[k] = float(params["nilai"])
-            df_a1 = pd.DataFrame([row_a1])[a1_cfg["feature_columns"]]
-            prob_drop1 = float(a1_model.predict_proba(df_a1)[:, 1][0])
-            results["steps"]["A1"] = {
-                "dropout_probability": round(prob_drop1, 4),
-                "status": "Berisiko Tinggi Dropout" if prob_drop1 >= 0.5 else "Aman / Berpotensi Lulus",
-                "model": a1_cfg.get("best_model_name", "Modified_XGBoost"),
-            }
+            try:
+                row_a1 = dict(a1_cfg["sample_input"])
+                total_clicks = params["video"] * 8 + params["latihan"] * 6 + params["modul"] * 5 + params["diskusi"] * 4 + params["baca"] * 4
+                for k in row_a1:
+                    kl = k.lower()
+                    if "click" in kl or "sum_click" in kl:
+                        row_a1[k] = float(total_clicks)
+                    elif "score" in kl or "tma" in kl or "mean_score" in kl or "assess" in kl:
+                        row_a1[k] = float(params["nilai"])
+                df_a1 = pd.DataFrame([row_a1])[a1_cfg["feature_columns"]]
+                prob_drop1 = float(a1_model.predict_proba(df_a1)[:, 1][0])
+                results["steps"]["A1"] = {
+                    "dropout_probability": round(prob_drop1, 4),
+                    "status": "Berisiko Tinggi Dropout" if prob_drop1 >= 0.5 else "Aman / Berpotensi Lulus",
+                    "model": a1_cfg.get("best_model_name", "Modified_XGBoost"),
+                }
+            except Exception as e:
+                results["steps"]["A1"] = {"note": f"A1 skipped: {e}"}
 
         # Step 3B: A2 (Students Dropout - Stacked Classifier)
         a2_bundle = self._load_joblib("a2", "A2_best_model.joblib", "a2_best_model.joblib")
         if a2_bundle is not None and isinstance(a2_bundle, dict) and "preprocessor" in a2_bundle:
-            prep = a2_bundle["preprocessor"]
-            row = dict(prep["default_values"])
-            approx_grade = round((params["nilai"] / 100.0) * 20.0, 2)
-            for col in prep["raw_feature_columns"]:
-                cl = col.lower()
-                if "grade" in cl:
-                    row[col] = approx_grade
-                elif "approved" in cl:
-                    row[col] = 5 if params["nilai"] >= 60 else 1
-                elif "evaluations" in cl:
-                    row[col] = max(1, int(round(params["latihan"] / 3)))
-            df_in = pd.DataFrame([row])
-            for col in prep["categorical_cols"] + prep["binary_cols"]:
-                df_in[col] = df_in[col].astype(int)
-            df_enc = pd.get_dummies(df_in, columns=prep["categorical_cols"], dtype=float)
-            df_enc = df_enc.reindex(columns=prep["encoded_feature_columns"], fill_value=0.0)
-            df_enc[prep["continuous_cols"]] = prep["scaler"].transform(df_enc[prep["continuous_cols"]])
-            X_in = df_enc.values.astype(np.float32)
-            probs = a2_bundle["model"].predict_proba(X_in)[0]
-            cls_names = prep.get("class_names", ["Dropout", "Enrolled", "Graduate"])
-            pred_cls = cls_names[int(np.argmax(probs))]
-            results["steps"]["A2"] = {
-                "predicted_status": str(pred_cls),
-                "probabilities": {str(c): round(float(p), 4) for c, p in zip(cls_names, probs)},
-                "model": a2_bundle.get("model_name", "Stacked Classifier"),
-            }
+            try:
+                prep = a2_bundle["preprocessor"]
+                row = dict(prep["default_values"])
+                approx_grade = round((params["nilai"] / 100.0) * 20.0, 2)
+                for col in prep["raw_feature_columns"]:
+                    cl = col.lower()
+                    if "grade" in cl:
+                        row[col] = approx_grade
+                    elif "approved" in cl:
+                        row[col] = 5 if params["nilai"] >= 60 else 1
+                    elif "evaluations" in cl:
+                        row[col] = max(1, int(round(params["latihan"] / 3)))
+                df_in = pd.DataFrame([row])
+                for col in prep["categorical_cols"] + prep["binary_cols"]:
+                    df_in[col] = df_in[col].astype(int)
+                df_enc = pd.get_dummies(df_in, columns=prep["categorical_cols"], dtype=float)
+                df_enc = df_enc.reindex(columns=prep["encoded_feature_columns"], fill_value=0.0)
+                df_enc[prep["continuous_cols"]] = prep["scaler"].transform(df_enc[prep["continuous_cols"]])
+                X_in = df_enc.values.astype(np.float32)
+                probs = a2_bundle["model"].predict_proba(X_in)[0]
+                cls_names = prep.get("class_names", ["Dropout", "Enrolled", "Graduate"])
+                pred_cls = cls_names[int(np.argmax(probs))]
+                results["steps"]["A2"] = {
+                    "predicted_status": str(pred_cls),
+                    "probabilities": {str(c): round(float(p), 4) for c, p in zip(cls_names, probs)},
+                    "model": a2_bundle.get("model_name", "Stacked Classifier"),
+                }
+            except Exception as e:
+                results["steps"]["A2"] = {"note": f"A2 skipped: {e}"}
 
         return results
 
@@ -388,19 +400,23 @@ class Group3PipelineEngine:
         # Step 1A: C4 (ACL Anthology CFDTM TF-IDF Centroids)
         c4_bundle = self._load_joblib("c4", "c4_best_model.joblib", "C4_best_model.joblib")
         if c4_bundle is not None:
-            vec = c4_bundle["tfidf_vectorizer"].transform([clean]).toarray()[0]
-            norm = np.linalg.norm(vec)
-            if norm > 0:
-                vec = vec / norm
-            sims = c4_bundle["topic_centroids"] @ vec
-            top_t = int(np.argmax(sims))
-            kw = c4_bundle["topic_keywords_map"].get(top_t, [])[:8]
-            results["steps"]["C4"] = {
-                "topic_id": top_t,
-                "keywords": kw,
-                "similarity": round(float(sims[top_t]), 4),
-                "model": c4_bundle.get("best_method", "CFDTM Resmi K=50"),
-            }
+            try:
+                vec = c4_bundle["tfidf_vectorizer"].transform([clean]).toarray()[0]
+                norm = np.linalg.norm(vec)
+                if norm > 0:
+                    vec = vec / norm
+                sims = c4_bundle["topic_centroids"] @ vec
+                top_t = int(np.argmax(sims))
+                kw_map = c4_bundle.get("topic_keywords_map", {})
+                kw = (kw_map.get(top_t) or kw_map.get(str(top_t)) or [])[:8]
+                results["steps"]["C4"] = {
+                    "topic_id": top_t,
+                    "keywords": kw,
+                    "similarity": round(float(sims[top_t]), 4),
+                    "model": c4_bundle.get("best_method", "CFDTM Resmi K=50"),
+                }
+            except Exception as e:
+                results["steps"]["C4"] = {"note": f"C4 skipped: {e}"}
 
         # Step 1B: C3 (NIPS Concentrated Topic ETM)
         c3_bundle = self._load_joblib("c3", "C3_best_model.joblib", "c3_best_model.joblib")
@@ -434,43 +450,46 @@ class Group3PipelineEngine:
         c2_model = self._load_joblib("c2", "C2_best_model.joblib", "c2_best_model.joblib")
         c2_cfg = self._load_cfg("C2")
         if c2_model is not None and c2_cfg.get("coarse_columns"):
-            low = doc_text.lower()
-            words = doc_text.split()
-            row_c2: Dict[str, Any] = {
-                "abstract_contains_deep": int("deep" in low),
-                "abstract_contains_neural": int("neural" in low),
-                "abstract_contains_embedding": int("embedding" in low),
-                "abstract_contains_outperform": int("outperform" in low),
-                "abstract_contains_novel": int("novel" in low),
-                "abstract_contains_state_of_the_art": int("state-of-the-art" in low or "state of the art" in low),
-                "title_length": min(25, max(4, len(words) // 12)),
-                "num_authors": 3,
-                "most_recent_refs_year": 2024,
-                "num_refs": max(10, low.count("[") + 15),
-                "num_refmentions": 25,
-                "avg_length_refs_mention": 110.0,
-                "num_recent_refs": 12,
-                "num_ref_to_figures": 3,
-                "num_ref_to_tables": 3,
-                "num_ref_to_sections": 5,
-                "num_ref_to_equations": 4,
-                "num_ref_to_theorems": 0,
-                "num_uniq_words": max(50, len(set(words))),
-                "num_sections": 6,
-                "avg_sentence_length": round(len(words) / max(1, doc_text.count(".")), 1),
-                "contains_appendix": int("appendix" in low),
-                "prop_of_freq_words": 0.25,
-                "abstract": doc_text,
-            }
-            for col in c2_cfg.get("feature_columns", []):
-                row_c2.setdefault(col, 0)
-            df_c2 = pd.DataFrame([row_c2])[c2_cfg["feature_columns"]]
-            prob_acc = float(c2_model.predict_proba(df_c2)[:, 1][0])
-            results["steps"]["C2"] = {
-                "accept_probability": round(prob_acc, 4),
-                "prediction": "Potensi Diterima (Accept)" if prob_acc >= 0.5 else "Perlu Penguatan / Revisi",
-                "model": c2_cfg.get("best_method", "Modified_RandomForest_TFIDF_SVD"),
-            }
+            try:
+                low = doc_text.lower()
+                words = doc_text.split()
+                row_c2: Dict[str, Any] = {
+                    "abstract_contains_deep": int("deep" in low),
+                    "abstract_contains_neural": int("neural" in low),
+                    "abstract_contains_embedding": int("embedding" in low),
+                    "abstract_contains_outperform": int("outperform" in low),
+                    "abstract_contains_novel": int("novel" in low),
+                    "abstract_contains_state_of_the_art": int("state-of-the-art" in low or "state of the art" in low),
+                    "title_length": min(25, max(4, len(words) // 12)),
+                    "num_authors": 3,
+                    "most_recent_refs_year": 2024,
+                    "num_refs": max(10, low.count("[") + 15),
+                    "num_refmentions": 25,
+                    "avg_length_refs_mention": 110.0,
+                    "num_recent_refs": 12,
+                    "num_ref_to_figures": 3,
+                    "num_ref_to_tables": 3,
+                    "num_ref_to_sections": 5,
+                    "num_ref_to_equations": 4,
+                    "num_ref_to_theorems": 0,
+                    "num_uniq_words": max(50, len(set(words))),
+                    "num_sections": 6,
+                    "avg_sentence_length": round(len(words) / max(1, doc_text.count(".")), 1),
+                    "contains_appendix": int("appendix" in low),
+                    "prop_of_freq_words": 0.25,
+                    "abstract": doc_text,
+                }
+                for col in c2_cfg.get("feature_columns", []):
+                    row_c2.setdefault(col, 0)
+                df_c2 = pd.DataFrame([row_c2])[c2_cfg["feature_columns"]]
+                prob_acc = float(c2_model.predict_proba(df_c2)[:, 1][0])
+                results["steps"]["C2"] = {
+                    "accept_probability": round(prob_acc, 4),
+                    "prediction": "Potensi Diterima (Accept)" if prob_acc >= 0.5 else "Perlu Penguatan / Revisi",
+                    "model": c2_cfg.get("best_method", "Modified_RandomForest_TFIDF_SVD"),
+                }
+            except Exception as e:
+                results["steps"]["C2"] = {"note": f"C2 skipped: {e}"}
 
         # Step 3: C1 (ICLR Politeness & Review Acceptance Signal)
         c1_p = self._find_file("C1_best_model.pt", "c1_best_model.pt")
