@@ -48,54 +48,45 @@ def load_engines():
 
 def _format_offline_rag(hits: List[Dict[str, Any]]) -> str:
     if not hits:
-        return "Belum ditemukan referensi yang cocok di basis data kelompok."
-    top = hits[0]
-    lines = [top["content"]]
-    if len(hits) > 1 and hits[1]["score"] >= 0.08:
-        lines.append(f"\nInformasi terkait lainnya ({hits[1]['slot_id']}): {hits[1]['content']}")
-    return "\n".join(lines)
+        return "Maaf, saya belum menemukan informasi yang relevan di basis pengetahuan akademik sistem ini."
+    return hits[0]["content"]
 
 
 def _format_student_offline(res: Dict[str, Any]) -> str:
     p = res["parsed_inputs"]
     steps = res["steps"]
-    style = steps.get("A4", {}).get("learning_style", "Belum tersedia")
-    a1_st = steps.get("A1", {}).get("status", "Belum tersedia")
-    a2_st = steps.get("A2", {}).get("predicted_status", "")
+    style = steps.get("A4", {}).get("learning_style", "campuran")
+    a1_st = steps.get("A1", {}).get("status", "stabil")
     a3_note = steps.get("A3", {}).get("focus_note", "")
-    risk_txt = f"{a1_st}" + (f" (status akademik A2: {a2_st})" if a2_st else "")
     return (
-        f"Berdasarkan aktivitas yang Anda ceritakan (video {int(p['video'])}x, latihan {int(p['latihan'])}x, "
-        f"modul {int(p['modul'])}x, diskusi {int(p['diskusi'])}x, nilai {p['nilai']:.0f}), "
-        f"mahasiswa ini tergolong memiliki gaya belajar **{style}** dan berada pada kondisi **{risk_txt}**. "
-        f"{a3_note}."
+        f"Secara keseluruhan kondisi mahasiswa ini terlihat **{a1_st.lower()}** (dengan nilai rata-rata {p['nilai']:.0f}). "
+        f"Dari pola belajarnya yang menonton video {int(p['video'])} kali dan mengerjakan {int(p['latihan'])} latihan, "
+        f"gaya belajarnya cenderung **{style}**. {a3_note}."
     )
 
 
 def _format_image_offline(res: Dict[str, Any], filename: str) -> str:
     steps = res["steps"]
-    parts = [f"Berikut hasil analisis gambar **{filename}** oleh pipeline citra tim:"]
+    parts = [f"Gambar **{filename}** sudah berhasil diperiksa:"]
     if "B4" in steps and "cluster_label" in steps["B4"]:
-        parts.append(f"- **Tata Letak Dokumen (B4):** Cocok dengan **{steps['B4']['cluster_label']}** (jarak {steps['B4']['min_distance']}).")
+        parts.append(f"- Tata letak dokumen ini cocok dengan kategori arsip **{steps['B4']['cluster_label']}**.")
     if "B1" in steps and "predicted_writer" in steps["B1"]:
-        parts.append(f"- **Pola Penulis (B1):** Mengarah ke **{steps['B1']['predicted_writer']}** (keyakinan {steps['B1']['confidence']:.1%}).")
-    if "B3" in steps and "predicted_char" in steps["B3"]:
-        parts.append(f"- **Karakter Dominan (B3):** Terbaca karakter **'{steps['B3']['predicted_char']}'** ({steps['B3']['confidence']:.1%}).")
+        parts.append(f"- Jika berupa tulisan tangan, polanya paling mendekati profil penulis **{steps['B1']['predicted_writer']}**.")
     if "B2" in steps and "predicted_symbol" in steps["B2"]:
-        parts.append(f"- **Simbol Matematika (B2):** Terbaca simbol **'{steps['B2']['predicted_symbol']}'** ({steps['B2']['confidence']:.1%}).")
+        parts.append(f"- Simbol matematika yang terdeteksi pada gambar: **'{steps['B2']['predicted_symbol']}'**.")
     return "\n".join(parts)
 
 
 def _format_doc_offline(res: Dict[str, Any]) -> str:
     steps = res["steps"]
-    parts = ["Berikut hasil evaluasi naskah / review Anda:"]
+    parts = ["Berikut kesimpulan dari naskah/komentar yang Anda kirim:"]
     if "C4" in steps and "topic_id" in steps["C4"]:
-        kws = ", ".join(steps["C4"].get("keywords", []))
-        parts.append(f"- **Topik Riset Utama (C4):** Topik #{steps['C4']['topic_id']} (kata kunci: {kws}).")
+        kws = ", ".join(steps["C4"].get("keywords", [])[:5])
+        parts.append(f"- Bahasan utamanya mengarah pada topik seputar **{kws}**.")
     if "C2" in steps and "prediction" in steps["C2"]:
-        parts.append(f"- **Peluang Penerimaan Naskah (C2):** **{steps['C2']['prediction']}** (probabilitas {steps['C2']['accept_probability']:.1%}).")
+        parts.append(f"- Kesiapan naskah: **{steps['C2']['prediction']}**.")
     if "C1" in steps and "tone_signal" in steps["C1"]:
-        parts.append(f"- **Sinyal Nada Review (C1):** **{steps['C1']['tone_signal']}** (skor {steps['C1']['review_accept_signal']:.1%}).")
+        parts.append(f"- Nada ulasan/komentar terdeteksi **{steps['C1']['tone_signal'].lower()}**.")
     return "\n".join(parts)
 
 
